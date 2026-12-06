@@ -2,11 +2,13 @@
   "name": "notes-app",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --import ./test/hooks/bootstrap.mjs --test \"test/**/*.test.js\""
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

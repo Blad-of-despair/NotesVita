@@ -1,30 +1,50 @@
 # Notes App
 
-A full-stack notes application built with Next.js, MongoDB, and Tailwind CSS. This app allows users to securely register, log in, and manage their personal notes.
+A full-stack notes application built with Next.js, MongoDB, and Tailwind CSS. Users register, log in with session cookies, and manage personal notes and folders in a Syncscribe-style workspace.
 Website link : https://notesvita-v1.netlify.app/
 
 ## Features
 
 - **User Authentication**
   - Register a new account
-  - Log in securely
-  - Authentication via JWT tokens
+  - Log in securely (HttpOnly `SameSite=Lax` session cookie; logout revokes the session)
   - Protected routes for notes management
 
 - **Notes Management**
   - Create new notes
-  - View a list of your notes
-  - View details of a single note
-  - Edit existing notes
-  - Delete notes
+  - View a list of your notes with Today / This Week / This Month filters
+  - Archive and unarchive notes (archived notes are hidden by default)
+  - Search (⌘/Ctrl+S), keyboard shortcuts (create ⌘/Ctrl+N, archives ⌘/Ctrl+R)
+  - View, edit, and delete notes; assign notes to folders
+
+- **Folders**
+  - Create folders with pastel colors, rename, delete (notes become unfiled)
+  - Filter notes by folder from sidebar or Recent Folders strip (All / Recent / Last modified)
 
 - **API Endpoints**
-  - RESTful API for notes CRUD operations
-  - Authentication endpoints for login, registration, and user info
+  - RESTful API for notes and folders CRUD, all owner-scoped
+  - Authentication endpoints for login, registration, logout, and user info
+
+- **Security**
+  - JWT (HS256) session cookies with revocation counter, origin checks on write requests
+  - Strict shared validation (payloads, filters, IDs)
+  - Security headers: CSP, `X-Frame-Options: DENY`, Referrer-Policy, `X-Content-Type-Options`
+  - `poweredByHeader` disabled
 
 - **Modern UI**
   - Responsive design using Tailwind CSS
   - Clean and intuitive user interface
+
+## Folder Structure
+
+- `app/` - Next.js app directory
+  - `api/` - API routes for authentication, notes, and folders
+  - `login/`, `register/`, `notes/` - UI pages
+- `components/` - Reusable React components (sidebar, note card, folder strip)
+- `lib/` - Utility libraries (API client, auth/session, validation, HTTP, MongoDB connection, note query)
+- `models/` - Mongoose models for User, Note, and Folder
+- `public/` - Static assets
+- `test/` - Node test runner suites (run with `npm test`)
 
 ## Folder Structure
 
@@ -42,12 +62,25 @@ Website link : https://notesvita-v1.netlify.app/
    ```sh
    npm install
    ```
-2. Set up your MongoDB connection string in environment variables.
+2. Create `.env.local` with:
+   ```sh
+   MONGO_URI=mongodb://localhost:27017/notes_app
+   JWT_SECRET=<a-long-random-string>
+   ```
 3. Run the development server:
    ```sh
    npm run dev
    ```
 4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Tests
+
+```sh
+npm test
+npm run build
+```
+
+The test suite runs with the Node test runner (no MongoDB needed — it stubs `fetch` and tests pure helpers and route validation paths).
 
 ## Usage
 

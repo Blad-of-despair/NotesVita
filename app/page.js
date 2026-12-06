@@ -1,244 +1,241 @@
-'use client';
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+"use client";
 
-export default function LandingPage({ user }) {
-  const [mounted, setMounted] = useState(false);
-  const [animationReady, setAnimationReady] = useState(false);
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { authApi } from "../lib/api";
+
+const INITIAL_ITEMS = [
+  { id: 1, text: "Draft outline for Monday review", done: true },
+  { id: 2, text: "Sort research notes into Project Ideas", done: false },
+  { id: 3, text: "Archive completed sprint checklist", done: false },
+];
+
+const CAPABILITIES = [
+  {
+    kicker: "01 · WRITING SURFACE",
+    title: "Markdown with instant preview",
+    description:
+      "Format headings, bold, italics, lists, and links from a compact toolbar, then switch straight to a calm reading view.",
+  },
+  {
+    kicker: "02 · ORGANIZATION",
+    title: "Folders, filters & archives",
+    description:
+      "Group notes with color-coded folders, narrow by Today, This Week, or This Month, search by title, and archive finished drafts.",
+  },
+  {
+    kicker: "03 · PRIVATE WORKSPACE",
+    title: "Focused and yours alone",
+    description:
+      "Cookie-backed sessions keep every note scoped to your account, with keyboard shortcuts for quick navigation.",
+  },
+];
+
+export default function LandingPage({ user: initialUser = null }) {
+  const [user, setUser] = useState(initialUser);
+  const [previewMode, setPreviewMode] = useState("preview");
+  const [items, setItems] = useState(INITIAL_ITEMS);
 
   useEffect(() => {
-    setMounted(true);
-    setTimeout(() => setAnimationReady(true), 100);
-  }, []);
+    if (initialUser) return;
+    let cancelled = false;
+    authApi
+      .me()
+      .then((me) => {
+        if (!cancelled && me) setUser(me);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initialUser]);
 
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-        <div className="loader"></div>
-      </div>
-    );
+  function toggleItem(id) {
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item)));
   }
 
+  const markdownSource = [
+    "Keep rough ideas, meeting notes, and next steps in one calm workspace.",
+    "",
+    ...items.map((item) => `- [${item.done ? "x" : " "}] ${item.text}`),
+  ].join("\n");
+
+  const primaryHref = user ? "/notes" : "/register";
+  const primaryLabel = user ? "Open your notes" : "Create account";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      {/* Animated particles background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-20 h-20 bg-blue-300 rounded-full blur-3xl opacity-30 animate-pulse"></div>
-        <div className="absolute top-3/4 right-1/4 w-32 h-32 bg-indigo-300 rounded-full blur-3xl opacity-20 animate-pulse delay-1000"></div>
-        <div className="absolute bottom-1/4 left-1/3 w-16 h-16 bg-violet-300 rounded-full blur-3xl opacity-25 animate-pulse delay-2000"></div>
-      </div>
-
-      {/* Navigation */}
-      <nav className="relative glass bg-white/60 backdrop-blur-sm border-b border-white/20">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex justify-between items-center">
-            <div className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Notes<span className="text-indigo-600">Vita</span>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Link 
-                href="/login" 
-                className="btn btn-outline text-sm"
-              >
-                Sign In
+    <div className="landing-page">
+      <header className="landing-nav">
+        <div className="landing-wrap landing-nav-inner">
+          <Link href="/" className="landing-brand" aria-label="NotesVita v2 home">
+            <span className="auth-brand-mark" aria-hidden="true">n.</span>
+            <span>NotesVita v2</span>
+          </Link>
+          <nav className="landing-nav-actions" aria-label="Primary navigation">
+            {user ? (
+              <Link href="/notes" className="landing-btn-primary">
+                Open workspace <span aria-hidden="true">→</span>
               </Link>
-              <Link 
-                href="/register" 
-                className="btn btn-primary text-sm"
-              >
-                Get Started
-              </Link>
-            </div>
-          </div>
+            ) : (
+              <>
+                <Link href="/login" className="landing-nav-link">
+                  Sign in
+                </Link>
+                <Link href="/register" className="landing-btn-primary">
+                  Create account
+                </Link>
+              </>
+            )}
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      {/* Main Hero Section */}
-      <main className="relative container mx-auto px-6 py-20">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-            {/* Left Column - Text Content */}
-            <div className={`space-y-8 ${animationReady ? 'fade-in slide-up' : 'opacity-0'}`}>
-              <div className="badge inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-full bg-blue-100 text-blue-800">
-                <span className="w-2 h-2 bg-blue-600 rounded-full mr-2 animate-pulse"></span>
-                Trusted by many users
-              </div>
-
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-                <span className="text-slate-800">Your thoughts,</span>
-                <br />
-                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                  beautifully organized
-                </span>
-                <br />
-                <span className="text-slate-700">in seconds</span>
-              </h1>
-
-              <p className="text-xl text-slate-600 leading-relaxed max-w-lg">
-                Capture ideas instantly with our intuitive note-taking app. Modern, fast, and designed for your workflow. 
-                Never lose a thought again.
+      <main>
+        <section className="landing-hero" aria-labelledby="landing-title">
+          <div className="landing-wrap landing-hero-grid">
+            <div>
+              <p className="landing-eyebrow">YOUR PERSONAL WORKSPACE</p>
+              <h1 id="landing-title">A quiet place to write, organize, and revisit your notes.</h1>
+              <p className="landing-lead">
+                Capture thoughts in plain text or markdown, group them into color-coded folders, and read without clutter.
               </p>
-
-              <div className="flex flex-col sm:flex-row gap-4">
-                {user ? (
-                  <Link 
-                    href="/notes" 
-                    className="btn btn-large btn-primary group"
-                  >
-                    <span>Go to Your Notes</span>
-                    <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
-                  </Link>
-                ) : (
-                  <Link 
-                    href="/register" 
-                    className="btn btn-large btn-primary group"
-                  >
-                    <span>Start Free </span>
-                    <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
+              <div className="landing-hero-actions">
+                <Link href={primaryHref} className="landing-btn-primary">
+                  {primaryLabel} <span aria-hidden="true">→</span>
+                </Link>
+                {!user && (
+                  <Link href="/login" className="landing-btn-secondary">
+                    Sign in
                   </Link>
                 )}
-                
-               
               </div>
-
-              <div className="flex items-center space-x-8 pt-4">
-                <div className="flex items-center space-x-2">
-                  <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                  <span className="text-sm text-slate-600">Lightning Fast</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                  <span className="text-sm text-slate-600">End-to-End Encrypted</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                  <span className="text-sm text-slate-600">Available Everywhere</span>
-                </div>
-              </div>
+              <ul className="landing-facts">
+                <li>
+                  <span className="landing-fact-dot" aria-hidden="true" />
+                  Markdown &amp; live preview
+                </li>
+                <li>
+                  <span className="landing-fact-dot" aria-hidden="true" />
+                  Pastel folders &amp; archives
+                </li>
+                <li>
+                  <span className="landing-fact-dot" aria-hidden="true" />
+                  Private per-account workspace
+                </li>
+              </ul>
             </div>
 
-            {/* Right Column - Image/Visualization */}
-            <div className={`relative ${animationReady ? 'fade-in slide-up' : 'opacity-0'}`} style={{ animationDelay: '200ms' }}>
-              <div className="relative">
-                {/* Mock note preview */}
-                <div className="glass bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center">
-                        <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </div>
-                      <div className="flex space-x-2">
-                        <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-                        <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse delay-300"></div>
-                        <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse delay-600"></div>
-                      </div>
-                    </div>
-                    
-                    <div>
-                      <h3 className="text-lg font-semibold text-slate-800 mb-2">Daily Standup Notes</h3>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-slate-200 rounded-full w-full"></div>
-                        <div className="h-3 bg-slate-200 rounded-full w-3/4"></div>
-                        <div className="h-3 bg-slate-300 rounded-full w-1/2"></div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center text-sm text-slate-500">
-                      <span>Updated 2 hours ago</span>
-                      <div className="flex space-x-3">
-                        <button className="text-blue-600 hover:text-blue-800 transition-colors">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button className="text-red-600 hover:text-red-800 transition-colors">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+            <div className="landing-preview" aria-label="Workspace preview">
+              <div className="landing-preview-bar">
+                <span className="landing-preview-folder">
+                  <span className="landing-preview-swatch" aria-hidden="true" />
+                  Project Ideas
+                </span>
+                <div className="landing-preview-tabs" role="tablist" aria-label="Preview editor mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewMode === "write"}
+                    className={`landing-preview-tab ${previewMode === "write" ? "is-active" : ""}`}
+                    onClick={() => setPreviewMode("write")}
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewMode === "preview"}
+                    className={`landing-preview-tab ${previewMode === "preview" ? "is-active" : ""}`}
+                    onClick={() => setPreviewMode("preview")}
+                  >
+                    Preview
+                  </button>
                 </div>
+              </div>
 
-                {/* Floating elements */}
-                <div className="absolute -top-4 -right-4 w-20 h-20 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full blur-2xl opacity-70"></div>
-                <div className="absolute -bottom-4 -left-4 w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-400 rounded-full blur-2xl opacity-70"></div>
+              <div className="landing-preview-body">
+                <p className="landing-preview-eyebrow">NOTE PREVIEW</p>
+                <p className="landing-preview-title">Weekly Focus &amp; Reading</p>
+                {previewMode === "preview" ? (
+                  <div className="landing-preview-prose">
+                    <p>Keep rough ideas, meeting notes, and next steps in one calm workspace.</p>
+                    <ul className="landing-preview-checklist">
+                      {items.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            className={`landing-preview-check ${item.done ? "is-done" : ""}`}
+                            onClick={() => toggleItem(item.id)}
+                            aria-pressed={item.done}
+                          >
+                            <span className="landing-preview-box" aria-hidden="true">
+                              {item.done ? "✓" : ""}
+                            </span>
+                            <span>{item.text}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <pre className="landing-preview-source">{markdownSource}</pre>
+                )}
+              </div>
+
+              <div className="landing-preview-foot">
+                <span>Saved privately to your workspace</span>
+                <span className="landing-preview-keys" aria-hidden="true">
+                  <span><kbd>⌘N</kbd> New</span>
+                  <span><kbd>⌘S</kbd> Search</span>
+                  <span><kbd>⌘R</kbd> Archives</span>
+                </span>
               </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        <section className="landing-features" aria-labelledby="capabilities-heading">
+          <div className="landing-wrap">
+            <div className="landing-section-head">
+              <p className="landing-eyebrow">BUILT FOR CLARITY</p>
+              <h2 id="capabilities-heading">Everything you need, nothing in the way.</h2>
+              <p>Designed around fast capture, readable typography, and straightforward organization.</p>
+            </div>
+
+            <div className="landing-grid">
+              {CAPABILITIES.map((item) => (
+                <article key={item.kicker} className="landing-card">
+                  <p className="landing-card-kicker">{item.kicker}</p>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* Features Section */}
-      <section className="py-20 bg-gradient-to-b from-transparent via-white to-white">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-800 mb-4">
-              Everything You Need to Stay Organized
-            </h2>
-            <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-              Modern features designed for the way you work and think
-            </p>
+      <footer className="landing-closing">
+        <div className="landing-wrap">
+          <div className="landing-closing-box">
+            <div>
+              <h2>Ready for a blank page?</h2>
+              <p>Sign in to your workspace or create an account in seconds.</p>
+            </div>
+            <div className="landing-closing-actions">
+              <Link href={primaryHref} className="landing-btn-primary">
+                {primaryLabel} <span aria-hidden="true">→</span>
+              </Link>
+              {!user && (
+                <Link href="/login" className="landing-btn-secondary">
+                  Sign in
+                </Link>
+              )}
+            </div>
           </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: "⚡",
-                title: "Lightning Fast",
-                description: "Instant note creation and search with real-time sync"
-              },
-              {
-                icon: "🔄",
-                title: "Cloud Sync",
-                description: "Access your notes from anywhere on any device"
-              },
-              {
-                icon: "🔒",
-                title: "Private & Secure",
-                description: "End-to-end encryption keeps your data safe"
-              }
-            ].map((feature, index) => (
-              <div 
-                key={index}
-                className={`text-center p-8 rounded-3xl glass bg-white/50 backdrop-blur-sm border border-white/20 card hover-card ${
-                  animationReady ? 'fade-in' : 'opacity-0'
-                }`}
-                style={{ animationDelay: `${600 + index * 100}ms` }}
-              >
-                <div className="text-5xl mb-4">{feature.icon}</div>
-                <h3 className="text-xl font-semibold text-slate-800 mb-2">{feature.title}</h3>
-                <p className="text-slate-600">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-slate-900 text-white py-12">
-        <div className="container mx-auto px-6 text-center">
-          <div className="text-2xl font-bold mb-4">
-            Notes<span className="text-blue-400">Vita</span>
-          </div>
-          <p className="text-slate-400 mb-8">Take control of your thoughts today</p>
-          <div className="flex justify-center space-x-4">
-            <Link href="/login" className="btn btn-primary">
-              Start Writing
-            </Link>
+          <div className="landing-footer-meta">
+            <p>NotesVita v2 — personal workspace</p>
+            <p>A little space for everything on your mind.</p>
           </div>
         </div>
       </footer>

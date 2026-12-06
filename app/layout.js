@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "NotesVita-V1",
+  title: "NotesVita v2",
   description: "A simple notes app.",
 };
 

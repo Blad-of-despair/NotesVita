@@ -2,101 +2,100 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { authApi } from "../../lib/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(true);
   const router = useRouter();
 
-
-
-useEffect(() => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    router.push("/notes");
-  }
-}, []);
-
+  useEffect(() => {
+    let cancelled = false;
+    authApi
+      .me()
+      .then(() => {
+        if (!cancelled) router.replace("/notes");
+      })
+      .catch((err) => {
+        if (!cancelled && err.status !== 401) setError("Could not check your session — refresh to retry.");
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Login failed");
-        return;
-      }
-
-      const data = await res.json();
-      localStorage.setItem("token", data.token);
+      await authApi.login({ email, password });
       router.push("/notes");
     } catch (err) {
-      console.error(err);
-      setError("Something went wrong");
+      setError(err.message || "Login failed");
     }
   }
 
+  if (checking) {
+    return (
+      <main className="auth-page">
+        <div className="loading-spinner" aria-label="Checking your session" />
+      </main>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#eaf3ff] via-[#f7faff] to-[#eaf3ff] p-4">
-      <div className="bg-white/80 rounded-2xl shadow-xl max-w-md w-full p-10 border border-[#e0e7ff]/60 backdrop-blur-lg">
-        <h1 className="text-4xl font-heading font-bold text-[#22223b] mb-6 text-center">
-          Welcome Back
-        </h1>
-        <p className="text-[#5c6b7c] text-center mb-8">
-          Sign in to access your notes
-        </p>
-        {error && (
-          <p className="bg-[#ffe4e6] border border-[#fecdd3] text-[#ef4444] px-4 py-3 rounded-lg mb-4 text-center text-sm">{error}</p>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="form-group">
-            <label className="form-label text-[#5c6b7c]">Email</label>
+    <main className="auth-page">
+      <section className="auth-panel" aria-labelledby="login-heading">
+        <a className="auth-brand" href="/" aria-label="NotesVita v2 home">
+          <span className="auth-brand-mark" aria-hidden="true">n.</span>
+          <span>NotesVita v2</span>
+        </a>
+        <div className="auth-intro">
+          <p className="auth-eyebrow">YOUR PERSONAL WORKSPACE</p>
+          <h1 id="login-heading">Welcome back.</h1>
+          <p>Pick up where your thoughts left off.</p>
+        </div>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <form onSubmit={handleSubmit} className="auth-form">
+          <div className="auth-field">
+            <label htmlFor="login-email">Email address</label>
             <input
+              id="login-email"
               type="email"
-              placeholder="name@example.com"
-              className="form-input py-3 px-4 rounded-lg border border-[#e0e7ff] bg-white text-[#2b59ff] focus:ring-2 focus:ring-[#b17cff]"
+              autoComplete="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={254}
             />
           </div>
-          <div className="form-group">
-            <label className="form-label text-[#5c6b7c]">Password</label>
+          <div className="auth-field">
+            <label htmlFor="login-password">Password</label>
             <input
+              id="login-password"
               type="password"
-              placeholder="••••••••"
-              className="form-input py-3 px-4 rounded-lg border border-[#e0e7ff] bg-white text-[#2b59ff] focus:ring-2 focus:ring-[#b17cff]"
+              autoComplete="current-password"
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              minLength={8}
+              maxLength={128}
             />
           </div>
-          <button
-            type="submit"
-            className="w-full text-lg font-semibold py-3 rounded-lg bg-gradient-to-r from-[#2b59ff] to-[#b17cff] text-white shadow-md hover:scale-105 transition-transform"
-          >
-            Sign In
-          </button>
+          <button type="submit" className="auth-submit">Sign in <span aria-hidden="true">→</span></button>
         </form>
-        <p className="text-center text-sm text-[#5c6b7c] mt-6">
-          Don't have an account?{' '}
-          <a 
-            href="/register" 
-            className="text-[#7c3aed] font-medium hover:text-[#a78bfa] transition-colors"
-          >
-            Create one now
-          </a>
+        <p className="auth-switch">
+          New to NotesVita v2? <a href="/register">Create an account</a>
         </p>
-      </div>
-    </div>
+        <p className="auth-footnote">A little space for everything on your mind.</p>
+      </section>
+    </main>
   );
 }

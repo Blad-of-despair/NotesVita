@@ -2,92 +2,97 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { foldersApi, notesApi } from "../../../lib/api";
+import NoteEditor from "../../../components/NoteEditor";
 
 export default function NewNotePage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [folderId, setFolderId] = useState("");
+  const [folders, setFolders] = useState([]);
+  const [foldersWarning, setFoldersWarning] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-    }
-  }, [router]);
+    let cancelled = false;
+    foldersApi
+      .getFolders()
+      .then((data) => {
+        if (!cancelled) setFolders(data);
+      })
+      .catch((err) => {
+        if (!cancelled && err.status !== 401) {
+          setFoldersWarning("Folders unavailable — this note will be saved without a folder.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setError("Not authenticated.");
-      return;
-    }
-
+    setSaving(true);
     try {
-      const res = await fetch("/api/notes", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ title, content }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Failed to create note");
-        return;
-      }
-
+      await notesApi.createNote({ title, content, folderId: folderId || null });
       router.push("/notes");
     } catch (err) {
-      console.error(err);
-      setError("Something went wrong");
+      if (err.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      setError(err.message || "Failed to create note");
+      setSaving(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#eaf3ff] via-[#f7faff] to-[#eaf3ff] p-4">
-      <div className="bg-white/80 rounded-2xl shadow-xl max-w-xl w-full p-10 border border-[#e0e7ff]/60 backdrop-blur-lg">
-        <h1 className="text-4xl font-heading font-bold text-[#22223b] mb-6 text-center">
-          Create New Note
-        </h1>
-        {error && (
-          <p className="bg-[#ffe4e6] border border-[#fecdd3] text-[#ef4444] px-4 py-3 rounded-lg mb-4 text-center text-sm">{error}</p>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="form-group">
-            <label className="form-label text-[#5c6b7c]">Title</label>
+    <main className="writing-page">
+      <div className="writing-shell">
+        <header className="writing-topbar">
+          <button type="button" className="writing-back" onClick={() => router.push("/notes")}>
+            <span aria-hidden="true">←</span> Back to notes
+          </button>
+          {folders.length > 0 && (
+            <label className="writing-folder">
+              <span>In</span>
+              <select aria-label="Folder" value={folderId} onChange={(e) => setFolderId(e.target.value)}>
+                <option value="">No folder</option>
+                {folders.map((folder) => <option key={folder._id} value={folder._id}>{folder.name}</option>)}
+              </select>
+            </label>
+          )}
+        </header>
+
+        <form onSubmit={handleSubmit} className="writing-form">
+          <div className="writing-heading">
+            <p className="writing-eyebrow">A NEW THOUGHT</p>
             <input
               type="text"
-              placeholder="Note Title"
-              className="form-input py-3 px-4 rounded-lg border border-[#e0e7ff] bg-white text-[#2b59ff] focus:ring-2 focus:ring-[#b17cff]"
+              aria-label="Note title"
+              placeholder="Untitled note"
+              className="writing-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              maxLength={160}
               required
             />
           </div>
-          <div className="form-group">
-            <label className="form-label text-[#5c6b7c]">Content</label>
-            <textarea
-              placeholder="Write your note here..."
-              className="form-input py-3 px-4 rounded-lg border border-[#e0e7ff] bg-white text-[#22223b] focus:ring-2 focus:ring-[#b17cff] min-h-[120px] resize-vertical"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full text-lg font-semibold py-3 rounded-lg bg-gradient-to-r from-[#2b59ff] to-[#b17cff] text-white shadow-md hover:scale-105 transition-transform"
-          >
-            Create Note
-          </button>
+          {error && <p className="writing-alert writing-alert-error" role="alert">{error}</p>}
+          {foldersWarning && <p className="writing-alert writing-alert-warning" role="status">{foldersWarning}</p>}
+          <NoteEditor value={content} onChange={setContent} />
+          <footer className="writing-footer">
+            <p>Your note is saved privately to your workspace.</p>
+            <div className="writing-actions">
+              <button type="button" className="writing-cancel" onClick={() => router.push("/notes")}>Cancel</button>
+              <button type="submit" className="writing-save" disabled={saving}>{saving ? "Saving…" : "Save note"}</button>
+            </div>
+          </footer>
         </form>
       </div>
-    </div>
+    </main>
   );
 }
