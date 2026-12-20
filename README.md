@@ -1,7 +1,7 @@
 # Notes App
 
 A full-stack notes application built with Next.js, MongoDB, and Tailwind CSS. Users register, log in with session cookies, and manage personal notes and folders in a Syncscribe-style workspace.
-Website link : https://notesvita-v1.netlify.app/
+Website link : https://notesvita-v2.netlify.app/
 
 ## Features
 
